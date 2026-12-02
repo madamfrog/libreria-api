@@ -3,7 +3,6 @@
 set -o errexit
 pip install --upgrade pip
 
-
 # Instalar dependencias
 pip install -r requirements.txt
 
@@ -12,3 +11,5 @@ python manage.py collectstatic --no-input
 
 # Aplicar migraciones de la base de datos
 python manage.py migrate
+
+# Actualizado
