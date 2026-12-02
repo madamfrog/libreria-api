@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Librería Digital REST</title>
+    <style>
+        body {
+            background-color: #f5efd7;
+            color: #000000;
+            font-family: Georgia, "Times New Roman", Times, serif;
+            margin: 0;
+            padding: 30px 15px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+        header {
+            border-bottom: 2px solid #000000;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        h1, h2, h3 {
+            margin-top: 0;
+            font-weight: bold;
+        }
+        .card {
+            border: 1px solid #000000;
+            padding: 20px;
+            margin-bottom: 25px;
+            background-color: rgba(255, 255, 255, 0.25);
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 700px) {
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+        label {
+            display: block;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 8px;
+            margin-top: 4px;
+            border: 1px solid #000000;
+            background-color: #fdfbf2;
+            color: #000000;
+            font-family: Georgia, "Times New Roman", Times, serif;
+            box-sizing: border-box;
+        }
+        button {
+            margin-top: 15px;
+            padding: 10px 18px;
+            background-color: #000000;
+            color: #f5efd7;
+            border: 1px solid #000000;
+            font-family: Georgia, "Times New Roman", Times, serif;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: transparent;
+            color: #000000;
+        }
+        .btn-outline {
+            background-color: transparent;
+            color: #000000;
+            padding: 6px 12px;
+            font-size: 0.9rem;
+        }
+        .btn-outline:hover {
+            background-color: #000000;
+            color: #f5efd7;
+        }
+        .hidden { display: none; }
+        .libro-item {
+            border-bottom: 1px solid #000000;
+            padding: 15px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+        .libro-item:last-child { border-bottom: none; }
+        .alerta {
+            padding: 10px;
+            border: 1px solid #000000;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Archivo & Librería Digital</h1>
+                <span>Repositorio colaborativo en formato PDF</span>
+            </div>
+            <div id="nav-usuario" class="hidden">
+                <button class="btn-outline" onclick="cerrarSesion()">Cerrar Sesión</button>
+            </div>
+        </header>
+
+        <div id="mensaje-box" class="alerta hidden"></div>
+
+        <!-- SECCIÓN DE ACCESO Y REGISTRO -->
+        <div id="auth-section" class="grid-2">
+            <div class="card">
+                <h2>Iniciar Sesión</h2>
+                <form id="form-login">
+                    <label>RUT (con guion):</label>
+                    <input type="text" id="login-rut" placeholder="12345678-9" required>
+                    <label>Contraseña:</label>
+                    <input type="password" id="login-pass" required>
+                    <button type="submit">Ingresar a la Librería</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Registro de Lector</h2>
+                <form id="form-registro">
+                    <label>RUT (con guion):</label>
+                    <input type="text" id="reg-rut" placeholder="12345678-9" required>
+                    <label>Nombre Completo:</label>
+                    <input type="text" id="reg-nombre" placeholder="Ej: Gabriela Mistral" required>
+                    <label>Correo Electrónico:</label>
+                    <input type="email" id="reg-email" placeholder="lector@correo.cl" required>
+                    <label>Contraseña (mín. 6 caracteres):</label>
+                    <input type="password" id="reg-pass" required>
+                    <button type="submit">Crear Cuenta</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- SECCIÓN PRINCIPAL DE LA LIBRERÍA -->
+        <div id="app-section" class="hidden">
+            <div class="card">
+                <h2>Subir Nuevo Libro (PDF)</h2>
+                
+                <!-- Buscador Google Books API -->
+                <div style="margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px dashed #000;">
+                    <label>Autocompletar ficha con Google Books API (Opcional):</label>
+                    <div style="display: flex; gap: 10px;">
+                        <input type="text" id="busqueda-google" placeholder="Escribe el título del libro para buscar datos...">
+                        <button type="button" class="btn-outline" style="margin-top: 4px;" onclick="buscarGoogleBooks()">Buscar</button>
+                    </div>
+                </div>
+
+                <form id="form-libro">
+                    <label>Título del Libro:</label>
+                    <input type="text" id="libro-titulo" required>
+                    <label>Autor:</label>
+                    <input type="text" id="libro-autor" required>
+                    <label>Descripción / Reseña:</label>
+                    <textarea id="libro-desc" rows="3"></textarea>
+                    <label>Archivo en formato PDF:</label>
+                    <input type="file" id="libro-pdf" accept="application/pdf" required>
+                    <button type="submit">Publicar Libro en PDF</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h2>Catálogo de Libros Disponibles</h2>
+                <div id="lista-libros">Cargando catálogo...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api';
+
+        function mostrarMensaje(texto) {
+            const box = document.getElementById('mensaje-box');
+            box.textContent = texto;
+            box.classList.remove('hidden');
+            setTimeout(() => box.classList.add('hidden'), 5000);
+        }
+
+        function verificarSesion() {
+            const token = localStorage.getItem('access_token');
+            if (token) {
+                document.getElementById('auth-section').classList.add('hidden');
+                document.getElementById('app-section').classList.remove('hidden');
+                document.getElementById('nav-usuario').classList.remove('hidden');
+                cargarLibros();
+            } else {
+                document.getElementById('auth-section').classList.remove('hidden');
+                document.getElementById('app-section').classList.add('hidden');
+                document.getElementById('nav-usuario').classList.add('hidden');
+            }
+        }
+
+        // Registro
+        document.getElementById('form-registro').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                rut: document.getElementById('reg-rut').value,
+                nombre: document.getElementById('reg-nombre').value,
+                email: document.getElementById('reg-email').value,
+                password: document.getElementById('reg-pass').value
+            };
+            const res = await fetch(`${API_URL}/registro/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (res.ok) {
+                mostrarMensaje('Registro exitoso. Ahora puedes iniciar sesión con tu RUT.');
+                e.target.reset();
+            } else {
+                mostrarMensaje('Error al registrar: ' + JSON.stringify(data));
+            }
+        });
+
+        // Login JWT
+        document.getElementById('form-login').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const rutLimpio = document.getElementById('login-rut').value.toUpperCase().replace(/\./g, '').trim();
+            const payload = {
+                rut: rutLimpio,
+                password: document.getElementById('login-pass').value
+            };
+            const res = await fetch(`${API_URL}/login/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (res.ok) {
+                localStorage.setItem('access_token', data.access);
+                verificarSesion();
+            } else {
+                mostrarMensaje('RUT o contraseña incorrectos.');
+            }
+        });
+
+        function cerrarSesion() {
+            localStorage.removeItem('access_token');
+            verificarSesion();
+        }
+
+        // Integración Externa Google Books
+        async function buscarGoogleBooks() {
+            const q = document.getElementById('busqueda-google').value;
+            if (!q) return;
+            const res = await fetch(`${API_URL}/externo/google-books/?q=${encodeURIComponent(q)}`, {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` }
+            });
+            const data = await res.json();
+            if (res.ok && data.length > 0) {
+                document.getElementById('libro-titulo').value = data[0].titulo;
+                document.getElementById('libro-autor').value = data[0].autor;
+                document.getElementById('libro-desc').value = data[0].descripcion;
+                mostrarMensaje('Datos autocompletados desde Google Books.');
+            } else {
+                mostrarMensaje('No se encontraron coincidencias en Google Books.');
+            }
+        }
+
+        // Subir PDF
+        document.getElementById('form-libro').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData();
+            formData.append('titulo', document.getElementById('libro-titulo').value);
+            formData.append('autor', document.getElementById('libro-autor').value);
+            formData.append('descripcion', document.getElementById('libro-desc').value);
+            formData.append('archivo_pdf', document.getElementById('libro-pdf').files[0]);
+
+            const res = await fetch(`${API_URL}/libros/`, {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` },
+                body: formData
+            });
+
+            if (res.ok) {
+                mostrarMensaje('Libro subido correctamente.');
+                e.target.reset();
+                cargarLibros();
+            } else {
+                const err = await res.json();
+                mostrarMensaje('Error al subir PDF: ' + JSON.stringify(err));
+            }
+        });
+
+        // Listar Libros
+        async function cargarLibros() {
+            const res = await fetch(`${API_URL}/libros/`, {
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` }
+            });
+            if (res.status === 401) {
+                cerrarSesion();
+                return;
+            }
+            const libros = await res.json();
+            const contenedor = document.getElementById('lista-libros');
+            if (libros.length === 0) {
+                contenedor.innerHTML = '<p>Aún no hay libros publicados en la librería.</p>';
+                return;
+            }
+            contenedor.innerHTML = libros.map(libro => `
+                <div class="libro-item">
+                    <div>
+                        <h3>${libro.titulo}</h3>
+                        <p><strong>Autor:</strong> ${libro.autor} | <strong>Subido por:</strong> ${libro.subido_por_nombre}</p>
+                        <p>${libro.descripcion || ''}</p>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:5px; min-width:130px;">
+                        <a href="${libro.archivo_pdf}" target="_blank">
+                            <button type="button" style="width:100%; margin:0;">Leer PDF</button>
+                        </a>
+                        <button type="button" class="btn-outline" style="width:100%; margin:0;" onclick="eliminarLibro(${libro.id})">Eliminar</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Eliminar Libro (Validado por Django Guardian)
+        async function eliminarLibro(id) {
+            const res = await fetch(`${API_URL}/libros/${id}/`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${localStorage.getItem('access_token')}` }
+            });
+            if (res.status === 204) {
+                mostrarMensaje('Libro eliminado.');
+                cargarLibros();
+            } else {
+                mostrarMensaje('No tienes permisos para eliminar un libro subido por otro usuario.');
+            }
+        }
+
+        verificarSesion();
+    </script>
+</body>
+</html>
